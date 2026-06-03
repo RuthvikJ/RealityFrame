@@ -15,8 +15,8 @@ class GestureRecognizer:
                 # Depth-invariant baseline: physical distance from wrist to index knuckle
                 hand_size = math.hypot(wrist[0] - index_mcp[0], wrist[1] - index_mcp[1])
                 
-                # Dynamic threshold: ~60% of the wrist-to-knuckle distance (Highly forgiving)
-                dynamic_threshold = hand_size * 0.6
+                # Dynamic threshold: ~25% of the wrist-to-knuckle distance (Requires a deliberate pinch)
+                dynamic_threshold = hand_size * 0.25
                 
                 thumb = coords[4]
                 index = coords[8]
@@ -27,72 +27,67 @@ class GestureRecognizer:
         return False
 
     @staticmethod
-    def _is_finger_extended(wrist, tip, pip) -> bool:
-        """Helper to determine if a finger is extended based on relative distance to wrist."""
-        dist_tip = math.hypot(wrist[0] - tip[0], wrist[1] - tip[1])
-        dist_pip = math.hypot(wrist[0] - pip[0], wrist[1] - pip[1])
-        return dist_tip > dist_pip * 1.15
-
-    @staticmethod
-    def detect_peace(hand_coords: List[Tuple[int, int]]) -> bool:
-        """Detects a 'Peace' sign (Index and Middle extended, Ring and Pinky folded)."""
+    def detect_index_finger(hand_coords: List[Tuple[int, int]]) -> bool:
+        """Detects just the index finger extended (others folded, including thumb)."""
         if len(hand_coords) < 21: return False
-        wrist = hand_coords[0]
         
-        index_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[8], hand_coords[6])
-        middle_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[12], hand_coords[10])
-        ring_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[16], hand_coords[14])
-        pinky_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[20], hand_coords[18])
+        index_ext = hand_coords[8][1] < hand_coords[6][1]
+        middle_folded = hand_coords[12][1] > hand_coords[10][1]
+        ring_folded = hand_coords[16][1] > hand_coords[14][1]
+        pinky_folded = hand_coords[20][1] > hand_coords[18][1]
         
-        return index_ext and middle_ext and not ring_ext and not pinky_ext
+        # Ensure thumb is NOT extended out (differentiates Index gesture from L-shape)
+        thumb_dist = math.hypot(hand_coords[4][0] - hand_coords[5][0], hand_coords[4][1] - hand_coords[5][1])
+        hand_size = math.hypot(hand_coords[0][0] - hand_coords[5][0], hand_coords[0][1] - hand_coords[5][1])
+        thumb_folded = thumb_dist < hand_size * 0.9  # Safe margin (an L-shape is > 1.2)
+        
+        # Explicitly ensure it's not a Pinch gesture (thumb and index MUST be separated)
+        thumb_index_dist = math.hypot(hand_coords[4][0] - hand_coords[8][0], hand_coords[4][1] - hand_coords[8][1])
+        not_pinching = thumb_index_dist > hand_size * 0.5
+        
+        return index_ext and middle_folded and ring_folded and pinky_folded and thumb_folded and not_pinching
         
     @staticmethod
     def detect_fist(hand_coords: List[Tuple[int, int]]) -> bool:
         if len(hand_coords) < 21: return False
+        
+        # A rotation-invariant check: if a finger is folded into a fist, 
+        # its tip will be CLOSER to the wrist than its knuckle (MCP) is.
+        folded_fingers = 0
         wrist = hand_coords[0]
-        index_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[8], hand_coords[6])
-        middle_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[12], hand_coords[10])
-        ring_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[16], hand_coords[14])
-        pinky_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[20], hand_coords[18])
         
-        return not index_ext and not middle_ext and not ring_ext and not pinky_ext
+        # Helper to get distance to wrist
+        def dist_to_wrist(pt):
+            return math.hypot(pt[0] - wrist[0], pt[1] - wrist[1])
+
+        # Index (tip 8, mcp 5)
+        if dist_to_wrist(hand_coords[8]) < dist_to_wrist(hand_coords[5]): folded_fingers += 1
+        # Middle (tip 12, mcp 9)
+        if dist_to_wrist(hand_coords[12]) < dist_to_wrist(hand_coords[9]): folded_fingers += 1
+        # Ring (tip 16, mcp 13)
+        if dist_to_wrist(hand_coords[16]) < dist_to_wrist(hand_coords[13]): folded_fingers += 1
+        # Pinky (tip 20, mcp 17)
+        if dist_to_wrist(hand_coords[20]) < dist_to_wrist(hand_coords[17]): folded_fingers += 1
         
-    @staticmethod
-    def detect_open_hand(hand_coords: List[Tuple[int, int]]) -> bool:
-        """Detects an open hand (all four main fingers extended)."""
-        if len(hand_coords) < 21: return False
-        wrist = hand_coords[0]
-        index_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[8], hand_coords[6])
-        middle_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[12], hand_coords[10])
-        ring_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[16], hand_coords[14])
-        pinky_ext = GestureRecognizer._is_finger_extended(wrist, hand_coords[20], hand_coords[18])
-        
-        return index_ext and middle_ext and ring_ext and pinky_ext
+        # If all 4 fingers are tightly folded into the palm, it's a fist
+        return folded_fingers >= 4
 
     @staticmethod
     def is_open_palm(all_hand_coords: List[List[Tuple[int, int]]]) -> bool:
         """
         Returns True if ANY detected hand shows an open palm.
-        Extended = fingertip pixel-y < PIP pixel-y (y increases downward,
-        so smaller y = higher on screen = finger pointing up).
-        Requires at least 4 of 5 fingers extended to avoid false triggers.
-
-        Landmark pairs checked (tip, pip):
-          Thumb  : (4, 3)
-          Index  : (8, 6)
-          Middle : (12, 10)
-          Ring   : (16, 14)
-          Pinky  : (20, 18)
         """
-        TIP_PIP = [(4, 3), (8, 6), (12, 10), (16, 14), (20, 18)]
         for coords in all_hand_coords:
             if len(coords) < 21:
                 continue
-            extended = sum(
-                1 for tip_i, pip_i in TIP_PIP
-                if coords[tip_i][1] < coords[pip_i][1]
-            )
-            if extended >= 4:
+            
+            extended_fingers = 0
+            if coords[8][1] < coords[6][1]: extended_fingers += 1
+            if coords[12][1] < coords[10][1]: extended_fingers += 1
+            if coords[16][1] < coords[14][1]: extended_fingers += 1
+            if coords[20][1] < coords[18][1]: extended_fingers += 1
+            
+            if extended_fingers >= 4:
                 return True
         return False
 

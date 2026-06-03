@@ -31,9 +31,6 @@ class BackgroundModel:
                 self._model  = np.median(stack, axis=0).astype(np.float32)
                 self._frames = []   # free memory
                 self.ready   = True
-        else:
-            # Slow EMA: correct for lamp flicker, sun movement, etc.
-            self._model += self.ADAPT_RATE * (frame.astype(np.float32) - self._model)
 
         return self.ready
 

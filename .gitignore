@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+build/
+dist/
+*.egg-info/
+
+# Testing
+.pytest_cache/
+.coverage
+
+# Logs
+*.log
+logs/
+
+# Environment files
+.env
+.env.*
+
+# MediaPipe / model assets if generated
+*.tflite.tmp
+
+# Temporary outputs
+temp/
+tmp/
+
+# Runtime generated files
+captures/
+recordings/
+*.mp4
+*.avi
+
+# Jupyter
+.ipynb_checkpoints/
