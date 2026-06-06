@@ -27,7 +27,6 @@ class EMAFilter:
             self.current_val = new_val
             return self.current_val
             
-        # Apply EMA to all 4 coordinates (x_min, y_min, x_max, y_max)
         smoothed = tuple(
             int(self.alpha * n + (1 - self.alpha) * c)
             for n, c in zip(new_val, self.current_val)

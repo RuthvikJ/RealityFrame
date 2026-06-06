@@ -16,7 +16,6 @@ class HandTracker:
         """
         Process the frame and return the raw results and list of hand landmarks.
         """
-        # MediaPipe requires RGB images
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = self.hands.process(rgb_frame)
         
@@ -48,7 +47,6 @@ class HandTracker:
                                            results.multi_handedness):
                 label = handedness.classification[0].label
                 coords = self.get_landmark_coords(hand_lm, width, height)
-                # Frame is flipped, so MediaPipe 'Left' = actual right hand
                 if label == "Left":
                     right_coords = coords
                 else:

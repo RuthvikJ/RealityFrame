@@ -4,7 +4,6 @@ from typing import Tuple
 class AppState(Enum):
     NORMAL = auto()
     PORTAL_ACTIVE = auto()
-    # Reserved for future premium modes
     PORTRAIT_MODE = auto()
 
 class StateManager:

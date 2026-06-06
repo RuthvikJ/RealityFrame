@@ -8,8 +8,8 @@ class SnapDetector:
     """
     SNAP_DEBOUNCE_SEC  = 0.35
     DOUBLE_SNAP_WINDOW = 0.80
-    SNAP_DIST_THRESH   = 0.06     # How close they must be before the snap
-    SNAP_VELOCITY_THRESH = 0.05   # How rapidly they must separate
+    SNAP_DIST_THRESH   = 0.06
+    SNAP_VELOCITY_THRESH = 0.05
 
     def __init__(self):
         self._last_dist    = None
@@ -26,7 +26,6 @@ class SnapDetector:
             self._last_dist = None
             return None
 
-        # Minimum thumb-tip (4) → index-tip (8) distance across all hands
         min_dist = float("inf")
         for hand_lm in hand_landmarks_list:
             lms    = hand_lm.landmark
@@ -39,10 +38,8 @@ class SnapDetector:
         snap_confirmed = False
 
         if self._last_dist is not None:
-            # Velocity = change in distance
             velocity = min_dist - self._last_dist
             
-            # Snap triggers if they separate rapidly from a pinched state
             if velocity > self.SNAP_VELOCITY_THRESH and self._last_dist < self.SNAP_DIST_THRESH:
                 snap_confirmed = True
 
@@ -51,11 +48,9 @@ class SnapDetector:
         if not snap_confirmed:
             return None
 
-        # Cooldown logic (debounce)
         if timestamp_sec - self._last_snap_t < self.SNAP_DEBOUNCE_SEC:
             return None
 
-        # Record and check for double snap
         self._last_snap_t = timestamp_sec
         self._snap_history.append(timestamp_sec)
         self._snap_history = [

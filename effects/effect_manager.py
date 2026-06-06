@@ -10,8 +10,8 @@ from .vintage import VintageEffect
 
 class EffectManager:
     """
-    Exactly 4 realities: none, sketch, thermal, ghost, vintage.
-    Smooth 10-frame crossfade transition on every switch.
+    4 realities: normal, sketch, thermal, ghost, vintage.
+    10-frame crossfade transition on switch.
     """
 
     def __init__(self):
@@ -21,12 +21,12 @@ class EffectManager:
             "ghost":   GhostEffect(),
             "thermal": ThermalEffect(),
             "sketch":  SketchEffect(),
-            "disappear": None,  # Special case handled directly
+            "disappear": None,
         }
-        self.active_effect_name = "normal"      # Default: raw camera
+        self.active_effect_name = "normal"
         self.previous_effect_name = None
         self.transition_alpha = 1.0
-        self.transition_speed = 0.1           # ~10 frames
+        self.transition_speed = 0.1
 
 
     def switch_effect(self, name: str):

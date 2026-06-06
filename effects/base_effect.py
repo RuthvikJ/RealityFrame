@@ -3,8 +3,7 @@ from abc import ABC, abstractmethod
 
 class BaseEffect(ABC):
     """
-    Abstract base class for all alternate-reality themes.
-    Enforces a strict contract to prevent monolithic rendering logic.
+    Abstract base class for all effects.
     """
     
     @abstractmethod
